@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhotoMint Studio — Free Layer-Based Photo Editor (Nothing Uploaded)</title>
+<meta name="description" content="PhotoMint is a free layer-based photo editor that runs entirely in your browser. Layers, blend modes, adjustments, background remover, resize and export to PNG, JPEG and WebP. Your images never leave your device — no upload, no sign-up, no watermark.">
+<link rel="canonical" href="https://photomint.pages.dev/">
+<meta property="og:title" content="PhotoMint Studio — Free Photo Editor, Nothing Uploaded">
+<meta property="og:description" content="Layers, blend modes, adjustments and a background remover — all in your browser. Your photos never leave your device.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://photomint.pages.dev/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23AEEA00'/%3E%3Ccircle cx='32' cy='32' r='15' fill='none' stroke='%2317200a' stroke-width='6'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%2317200a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/assets/css/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "PhotoMint Studio",
+  "url": "https://photomint.pages.dev/",
+  "applicationCategory": "DesignApplication",
+  "operatingSystem": "Any (browser)",
+  "browserRequirements": "Requires a modern web browser with JavaScript",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "description": "Free layer-based photo editor that runs entirely in the browser. Layers, blend modes, adjustments, chroma-key background remover, resize and export. Images are processed locally and never uploaded.",
+  "featureList": "Layers and blend modes, crop and transform, brush/eraser/clone stamp, text and shapes, brightness/contrast/saturation/hue/exposure/temperature adjustments, filter presets, chroma-key background remover, auto-enhance, red-eye brush, resize, export PNG/JPEG/WebP"
+}
+</script>
+</head>
+<body>
+<header class="site-head">
+  <a class="logo" href="/"><span class="mark">◉</span>Photo<em>Mint</em>&nbsp;Studio</a>
+  <span class="badge-free">100% free · nothing uploaded</span>
+  <nav>
+    <a href="/">Editor</a>
+    <a href="/how-it-works/">How it works</a>
+    <a href="/background-remover/">Background remover</a>
+    <a href="/privacy/">Privacy</a>
+  </nav>
+</header>
+
+<div class="editor-shell">
+  <div class="doc-bar">
+    <button class="tbtn primary" id="btnOpen">📂 Open images</button>
+    <button class="tbtn" id="btnNew">＋ New</button>
+    <button class="tbtn" id="btnSample">Try the sample</button>
+    <span class="sep"></span>
+    <button class="tbtn" id="btnUndo" disabled>↩ Undo</button>
+    <button class="tbtn" id="btnRedo" disabled>↪ Redo</button>
+    <span class="sep"></span>
+    <span class="doc-name" id="docName">Untitled photo</span>
+    <span class="doc-size" id="docSize">1080 × 1080 px</span>
+    <span class="sep"></span>
+    <label style="font-size:13px;font-weight:600">Zoom
+      <select id="zoomSel" class="tbtn">
+        <option value="fit">Fit</option>
+        <option value="0.25">25%</option>
+        <option value="0.5">50%</option>
+        <option value="0.75">75%</option>
+        <option value="1">100%</option>
+        <option value="1.5">150%</option>
+        <option value="2">200%</option>
+      </select>
+    </label>
+    <label style="font-size:13px;font-weight:600"><input type="checkbox" id="chkGuides"> ID-photo guides</label>
+    <span style="margin-left:auto" class="hint">Your images never leave this device — everything is edited locally in your browser.</span>
+  </div>
+
+  <div class="editor-main">
+    <div class="toolbar" id="toolbar" role="toolbar" aria-label="Tools">
+      <button class="tool active" data-tool="move" title="Move / transform layer (V)">✥</button>
+      <button class="tool" data-tool="crop" title="Crop (C)">✂️</button>
+      <button class="tool" data-tool="brush" title="Brush (B)">🖌️</button>
+      <button class="tool" data-tool="eraser" title="Eraser (E)">🧽</button>
+      <button class="tool" data-tool="magic" title="Magic erase — paint transparency with soft edges">✨</button>
+      <button class="tool" data-tool="clone" title="Clone stamp — Alt-click sets the source">⧉</button>
+      <button class="tool" data-tool="bucket" title="Paint bucket (G)">🪣</button>
+      <button class="tool" data-tool="picker" title="Eyedropper — pick a colour (I)">💧</button>
+      <button class="tool" data-tool="text" title="Text (T)">T</button>
+      <button class="tool" data-tool="shape" title="Shapes">▭</button>
+      <button class="tool" data-tool="redeye" title="Red-eye brush">👁️</button>
+    </div>
+
+    <div class="stage-wrap" id="stageWrap">
+      <div class="stage-box" id="stageBox">
+        <canvas id="mainCanvas" width="1080" height="1080"></canvas>
+        <canvas id="overlayCanvas" width="1080" height="1080"></canvas>
+      </div>
+    </div>
+
+    <aside class="side">
+      <section>
+        <h3>Tool options</h3>
+        <div id="toolOptions"></div>
+      </section>
+
+      <section>
+        <h3>Layers <span class="tag">core</span></h3>
+        <div class="layer-list" id="layerList"></div>
+        <div class="row">
+          <button class="tbtn" id="btnAddImage">＋ Image</button>
+          <button class="tbtn" id="btnAddBlank">＋ Blank</button>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button class="tbtn" id="btnDupLayer">Duplicate</button>
+          <button class="tbtn warn" id="btnDelLayer">Delete</button>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button class="tbtn" id="btnLayerUp">↑ Move up</button>
+          <button class="tbtn" id="btnLayerDown">↓ Move down</button>
+        </div>
+        <div class="slider-row">
+          <label for="layerOpacity">Opacity</label>
+          <input type="range" id="layerOpacity" min="5" max="100" value="100">
+          <span class="val" id="layerOpacityVal">100%</span>
+        </div>
+        <label for="blendSel">Blend mode</label>
+        <select id="blendSel" class="tbtn" style="width:100%">
+          <option value="source-over">Normal</option>
+          <option value="multiply">Multiply</option>
+          <option value="screen">Screen</option>
+          <option value="overlay">Overlay</option>
+          <option value="soft-light">Soft light</option>
+          <option value="darken">Darken</option>
+          <option value="lighten">Lighten</option>
+          <option value="difference">Difference</option>
+          <option value="luminosity">Luminosity</option>
+        </select>
+      </section>
+
+      <section>
+        <h3>Adjust <span class="tag">per layer</span></h3>
+        <div id="adjSliders"></div>
+        <label>Filter presets</label>
+        <div class="presets" id="adjPresets"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="tbtn primary" id="btnBake">Bake into layer</button>
+          <button class="tbtn" id="btnAdjReset">Reset</button>
+        </div>
+        <p class="hint">Adjustments preview live. “Bake” writes them — including sharpen — permanently into the layer’s pixels.</p>
+      </section>
+
+      <section>
+        <h3>Background remover</h3>
+        <label>Key colour (the background to remove)</label>
+        <div class="row">
+          <input type="color" id="keyColor" value="#00b140">
+          <button class="tbtn" id="btnPickKey">Pick from image</button>
+        </div>
+        <div class="slider-row"><label for="keyTol">Tolerance</label><input type="range" id="keyTol" min="0" max="200" value="60"><span class="val" id="keyTolVal">60</span></div>
+        <div class="slider-row"><label for="keyFeather">Edge feather</label><input type="range" id="keyFeather" min="0" max="120" value="25"><span class="val" id="keyFeatherVal">25</span></div>
+        <button class="tbtn primary" id="btnChroma" style="width:100%;margin-top:8px">Remove this colour from layer</button>
+        <p class="hint">For areas the colour key can’t reach, use the ✨ Magic erase tool — paint over anything to make it transparent with soft edges.</p>
+        <div class="honest"><b>Honest note:</b> this is colour-key removal, best on plain, solid backgrounds. There is no AI here and nothing is uploaded — true AI background removal needs server models, which a free no-upload editor can’t run.</div>
+      </section>
+
+      <section>
+        <h3>Quick fixes</h3>
+        <div class="row">
+          <button class="tbtn primary" id="btnAutoEnhance">Auto-enhance</button>
+        </div>
+        <p class="hint">Auto-enhance stretches the layer’s real histogram — it spreads washed-out tones across the full range. It is maths, not AI.</p>
+        <div class="row" style="margin-top:8px">
+          <button class="tbtn" id="btnRotL">⟲ Rotate</button>
+          <button class="tbtn" id="btnRotR">⟳ Rotate</button>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button class="tbtn" id="btnFlipH">⇋ Flip sideways</button>
+          <button class="tbtn" id="btnFlipV">⇵ Flip up-down</button>
+        </div>
+        <div class="slider-row"><label for="straighten">Straighten</label><input type="range" id="straighten" min="-15" max="15" step="0.5" value="0"><span class="val" id="straightenVal">0°</span></div>
+        <button class="tbtn" id="btnStraighten" style="width:100%">Apply straighten</button>
+        <p class="hint">Red-eye: pick the 👁️ tool and paint over the red pupils.</p>
+      </section>
+
+      <section>
+        <h3>Resize &amp; export</h3>
+        <label>Document size (px)</label>
+        <div class="row">
+          <input type="number" class="tbtn" id="docW" min="1" max="8000" value="1080">
+          <input type="number" class="tbtn" id="docH" min="1" max="8000" value="1080">
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button class="tbtn" id="btnScaleDoc">Scale everything</button>
+          <button class="tbtn" id="btnCanvasDoc">Canvas size only</button>
+        </div>
+        <div class="presets" id="sizePresets"></div>
+        <label>Export format</label>
+        <div class="row">
+          <select id="fmtSel" class="tbtn">
+            <option value="png">PNG (keeps transparency)</option>
+            <option value="jpeg">JPEG</option>
+            <option value="webp">WebP</option>
+          </select>
+        </div>
+        <div class="slider-row"><label for="fmtQ">Quality</label><input type="range" id="fmtQ" min="10" max="100" value="90"><span class="val" id="fmtQVal">90%</span></div>
+        <button class="tbtn primary" id="btnExport" style="width:100%;margin-top:8px">⬇ Export image</button>
+        <p class="hint" id="sizeReadout">Open an image to compare sizes.</p>
+      </section>
+    </aside>
+  </div>
+
+  <div class="status-bar">
+    <span>Tool: <b id="stTool">Move</b></span>
+    <span id="stHint">Drag a layer to move it. Corner handles scale, top handle rotates.</span>
+    <span style="margin-left:auto" id="stSave">New project</span>
+  </div>
+</div>
+
+<div class="drop-veil" id="dropVeil">Drop images to add them as layers</div>
+
+<dialog id="newDlg">
+  <h3>New document</h3>
+  <label style="font-weight:600;font-size:14px">Preset</label>
+  <select id="newPreset" class="tbtn" style="width:100%">
+    <option value="1080x1080">Square post — 1080 × 1080</option>
+    <option value="1080x1920">Story / Reel — 1080 × 1920</option>
+    <option value="1920x1080">Landscape — 1920 × 1080</option>
+    <option value="1200x628">Social share — 1200 × 628</option>
+    <option value="413x531">Passport photo — 413 × 531 (35×45 mm @300dpi)</option>
+    <option value="600x600">ID photo 2×2 in — 600 × 600</option>
+    <option value="custom">Custom…</option>
+  </select>
+  <div class="row" style="margin-top:10px">
+    <label style="flex:1;font-size:13px;font-weight:600">Width <input type="number" id="newW" class="tbtn" value="1080" min="1" max="8000" style="width:100%"></label>
+    <label style="flex:1;font-size:13px;font-weight:600">Height <input type="number" id="newH" class="tbtn" value="1080" min="1" max="8000" style="width:100%"></label>
+  </div>
+  <label style="font-weight:600;font-size:14px;margin-top:10px;display:block">Background</label>
+  <div class="row">
+    <input type="color" id="newBg" value="#ffffff">
+    <label style="font-size:14px"><input type="checkbox" id="newTransparent"> Transparent</label>
+  </div>
+  <div class="row">
+    <button class="tbtn" id="newCancel">Cancel</button>
+    <button class="tbtn primary" id="newCreate">Create</button>
+  </div>
+</dialog>
+
+<input type="file" id="fileInput" accept="image/*" multiple hidden>
+<script type="module" src="/assets/js/editor.js"></script>
+</body>
+</html>

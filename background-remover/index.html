@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free Background Remover (Colour Key) — PhotoMint Studio</title>
+<meta name="description" content="Remove a plain background from a photo free, in your browser, with nothing uploaded. PhotoMint's colour-key remover plus magic-erase brush — honest about what it can and can't do.">
+<link rel="canonical" href="https://photomint.pages.dev/background-remover/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23AEEA00'/%3E%3Ccircle cx='32' cy='32' r='15' fill='none' stroke='%2317200a' stroke-width='6'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%2317200a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<header class="site-head">
+  <a class="logo" href="/"><span class="mark">◉</span>Photo<em>Mint</em>&nbsp;Studio</a>
+  <span class="badge-free">100% free · nothing uploaded</span>
+  <nav>
+    <a href="/">Editor</a>
+    <a href="/how-it-works/">How it works</a>
+    <a href="/background-remover/">Background remover</a>
+    <a href="/privacy/">Privacy</a>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="hero">
+    <h1>Background remover, <span class="hl">honestly</span></h1>
+    <p class="lede">PhotoMint removes plain backgrounds with a colour key — the same technique as a green screen — plus a magic-erase brush for the edges. Free, in your browser, with nothing uploaded.</p>
+  </div>
+
+  <h2>How to use it</h2>
+  <ol>
+    <li>Open your photo in the <a href="/">editor</a> and select its layer.</li>
+    <li>In the <b>Background remover</b> panel, press <b>Pick from image</b> and click the background colour in the picture (or choose the colour directly).</li>
+    <li>Set <b>Tolerance</b> — how far from that colour still counts as background — and <b>Edge feather</b> — how soft the cut edge is.</li>
+    <li>Press <b>Remove this colour from layer</b>. The panel tells you how many pixels were removed.</li>
+    <li>Clean up leftovers with the ✨ <b>Magic erase</b> tool, then export as <b>PNG</b> or <b>WebP</b> to keep the transparency (JPEG cannot store transparency).</li>
+  </ol>
+
+  <h2>What it is good at — and what it is not</h2>
+  <div class="cards">
+    <div class="card"><h3>Works well</h3><p>Green-screen and blue-screen shots, product photos on a plain backdrop, screenshots, logos and graphics on a solid colour, ID-style portraits against a flat wall.</p></div>
+    <div class="card"><h3>Struggles honestly</h3><p>Busy real-world backgrounds, hair against a similar-coloured backdrop, shadows and gradients. Those need AI segmentation models that run on servers — which would mean uploading your photo.</p></div>
+  </div>
+  <div class="note"><b>Why we don’t claim “AI”:</b> many “free AI background removers” upload your photo to a server. PhotoMint’s promise is different — nothing leaves your device — so the remover is a colour key and a brush, and we label it exactly that way. For a plain background it is fast and clean; for a jungle, it is the wrong tool and we say so.</div>
+
+  <h2>Tips for a cleaner cut</h2>
+  <ul>
+    <li>Pick the key colour from a mid-tone part of the background, not the brightest spot.</li>
+    <li>Raise tolerance slowly — too much starts eating the subject’s edges.</li>
+    <li>A little feather (15–35) hides the “cut-out” look on most photos.</li>
+    <li>If the subject contains the same colour as the background (a green shirt on a green screen), protect it by erasing on a duplicate layer and compositing — or re-shoot against a different colour.</li>
+  </ul>
+  <p><a class="btn" href="/">Try it on the sample</a> — the built-in sample has a green-screen card made for exactly this.</p>
+</main>
+<footer class="site-foot">PhotoMint Studio — a free browser photo editor. Your images never leave your device. · <a href="/privacy/">Privacy</a></footer>
+</body>
+</html>

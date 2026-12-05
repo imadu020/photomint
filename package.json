@@ -1,0 +1,1 @@
+{"name":"photomint","private":true,"scripts":{"proof":"node tools/render-proof.mjs","test":"node tests/color.test.mjs"},"type":"module"}
