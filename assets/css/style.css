@@ -61,6 +61,12 @@ img{max-width:100%}
 footer.site-foot{border-top:1px solid var(--line);padding:22px;text-align:center;color:var(--muted);font-size:14px}
 footer.site-foot a{color:var(--brand-dark)}
 
+/* ---------- homepage intro strip ---------- */
+.intro-strip{max-width:1180px;margin:0 auto;padding:26px 22px 4px}
+.intro-strip h1{font-size:32px;line-height:1.18;margin:0 0 8px;letter-spacing:-.02em}
+.intro-strip h1 .hl{background:var(--brand);padding:0 7px;border-radius:8px}
+.intro-strip p{font-size:16.5px;color:var(--muted);max-width:860px;margin:0}
+
 /* ---------- editor layout ---------- */
 .editor-shell{display:flex;flex-direction:column;height:calc(100vh - 65px);min-height:560px}
 .doc-bar{
@@ -120,6 +126,21 @@ input[type="number"].tbtn{width:76px}
   font-size:12.5px;font-weight:600;cursor:pointer;
 }
 .preset:hover{border-color:var(--brand-dark);background:var(--brand)}
+.my-preset{
+  display:inline-flex;align-items:center;gap:2px;border:1px solid var(--brand-dark);
+  background:#fff;border-radius:99px;padding:2px 4px 2px 2px;
+}
+.my-preset .my-preset-apply{
+  border:0;background:none;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--ink);
+  padding:2px 6px;border-radius:99px;
+}
+.my-preset .my-preset-apply:hover{background:var(--brand)}
+.my-preset .my-preset-del{
+  border:0;background:none;font-size:14px;line-height:1;cursor:pointer;color:var(--muted);
+  padding:2px 5px;border-radius:99px;
+}
+.my-preset .my-preset-del:hover{color:var(--danger)}
+#presetName{flex:1;min-width:0}
 .hint{font-size:12.5px;color:var(--muted);margin:6px 0 0}
 .honest{font-size:12.5px;background:#fff8e1;border:1px solid #f0df9a;border-radius:9px;padding:8px 10px;margin-top:8px}
 

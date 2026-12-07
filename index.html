@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PhotoMint Studio — Free Layer-Based Photo Editor (Nothing Uploaded)</title>
-<meta name="description" content="PhotoMint is a free layer-based photo editor that runs entirely in your browser. Layers, blend modes, adjustments, background remover, resize and export to PNG, JPEG and WebP. Your images never leave your device — no upload, no sign-up, no watermark.">
+<meta name="description" content="PhotoMint is a free layer-based photo editor that runs entirely in your browser. Layers, blend modes, adjustments, background remover, resize and export to PNG, JPEG and WebP — plus your own saved presets, stored on your device only. Your images never leave your device — no upload, no sign-up, no watermark.">
 <link rel="canonical" href="https://photomint.pages.dev/">
 <meta name="google-site-verification" content="4cG-Xgdo_r61ClE7yeh8MrbAPYSqcxFUXi9z2Y-alfo">
 <meta name="msvalidate.01" content="1E87C6B7FD19545AFC1FB12AB9DDC39A">
@@ -33,11 +33,11 @@ gtag('config', 'G-1N53ZD97NW');
   "browserRequirements": "Requires a modern web browser with JavaScript",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "description": "Free layer-based photo editor that runs entirely in the browser. Layers, blend modes, adjustments, chroma-key background remover, resize and export. Images are processed locally and never uploaded.",
-  "featureList": "Layers and blend modes, crop and transform, brush/eraser/clone stamp, text and shapes, brightness/contrast/saturation/hue/exposure/temperature adjustments, filter presets, chroma-key background remover, auto-enhance, red-eye brush, resize, export PNG/JPEG/WebP"
+  "featureList": "Layers and blend modes, crop and transform, brush/eraser/clone stamp, text and shapes, brightness/contrast/saturation/hue/exposure/temperature adjustments, filter presets, save your own adjustment presets on this device, chroma-key background remover, auto-enhance, red-eye brush, resize, export PNG/JPEG/WebP"
 }
 </script>
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "PhotoMint Studio", "url": "https://photomint.pages.dev/"}, {"@type": "SoftwareApplication", "name": "PhotoMint Studio", "url": "https://photomint.pages.dev/", "applicationCategory": "DesignApplication", "operatingSystem": "Any (browser)", "browserRequirements": "Requires a modern web browser with JavaScript", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Free layer-based photo editor that runs entirely in the browser. Layers, blend modes, adjustments, chroma-key background remover, resize and export. Images are processed locally and never uploaded.", "featureList": "Layers and blend modes, crop and transform, brush/eraser/clone stamp, text and shapes, brightness/contrast/saturation/hue/exposure/temperature adjustments, filter presets, chroma-key background remover, auto-enhance, red-eye brush, resize, export PNG/JPEG/WebP"}]}
+{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "PhotoMint Studio", "url": "https://photomint.pages.dev/"}, {"@type": "SoftwareApplication", "name": "PhotoMint Studio", "url": "https://photomint.pages.dev/", "applicationCategory": "DesignApplication", "operatingSystem": "Any (browser)", "browserRequirements": "Requires a modern web browser with JavaScript", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Free layer-based photo editor that runs entirely in the browser. Layers, blend modes, adjustments, chroma-key background remover, resize and export. Images are processed locally and never uploaded.", "featureList": "Layers and blend modes, crop and transform, brush/eraser/clone stamp, text and shapes, brightness/contrast/saturation/hue/exposure/temperature adjustments, filter presets, save your own adjustment presets on this device, chroma-key background remover, auto-enhance, red-eye brush, resize, export PNG/JPEG/WebP"}]}
 </script>
 </head>
 <body>
@@ -51,6 +51,11 @@ gtag('config', 'G-1N53ZD97NW');
     <a href="/privacy/">Privacy</a>
   </nav>
 </header>
+
+<section class="intro-strip">
+  <h1>Edit your photos until they look right — <span class="hl">free, and nothing is uploaded</span></h1>
+  <p>Open a photo and fix it here: layers, brightness, colour and sharpness, a background remover, ID-photo sizes and export to PNG, JPEG or WebP. Found a look you love? Save it as your own preset and re-apply it to the next photo in one click. PhotoMint is completely free — no sign-up, no watermark — and every edit happens in your browser, so your photos never leave your device.</p>
+</section>
 
 <div class="editor-shell">
   <div class="doc-bar">
@@ -146,6 +151,13 @@ gtag('config', 'G-1N53ZD97NW');
         <div id="adjSliders"></div>
         <label>Filter presets</label>
         <div class="presets" id="adjPresets"></div>
+        <label>My presets — saved on this device only</label>
+        <div class="row">
+          <input type="text" id="presetName" class="tbtn" placeholder="Name this look…" maxlength="40">
+          <button class="tbtn" id="btnSavePreset">Save current</button>
+        </div>
+        <div class="presets" id="myPresets"></div>
+        <p class="hint">Dial in a look you like, name it, and save it — then re-apply it to your next photo in one click. Your presets are stored only in this browser on this device; they are never uploaded and disappear if you clear your browser data.</p>
         <div class="row" style="margin-top:10px">
           <button class="tbtn primary" id="btnBake">Bake into layer</button>
           <button class="tbtn" id="btnAdjReset">Reset</button>

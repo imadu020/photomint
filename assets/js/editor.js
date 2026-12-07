@@ -2,6 +2,7 @@
    Everything runs locally: images are decoded into canvases on this
    device and never leave it. Pure pixel maths lives in color.mjs. */
 import * as C from './color.mjs';
+import * as P from './presets.mjs';
 
 const $ = s => document.querySelector(s);
 const main = $('#mainCanvas'), mctx = main.getContext('2d');
@@ -948,7 +949,53 @@ function buildAdjUI() {
     l.adj = { ...C.DEFAULT_ADJ, ...presets[btn.textContent] };
     syncAdjUI(); commitHistory(); render();
   });
+  buildMyPresets();
 }
+
+/* ---------------- my presets (visitor's own, this device only) ----------------
+   Saved in localStorage via presets.mjs — never uploaded. Applying one
+   sets the active layer's adjustments, exactly like a built-in preset. */
+let myPresets = P.loadPresets(window.localStorage);
+function escHtml(s) {
+  return s.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+function buildMyPresets() {
+  const box = $('#myPresets');
+  if (!myPresets.length) {
+    box.innerHTML = '<span class="hint">No saved presets yet.</span>';
+    return;
+  }
+  box.innerHTML = myPresets.map(p =>
+    `<span class="my-preset"><button class="my-preset-apply" data-id="${p.id}" title="Apply “${escHtml(p.name)}” to the active layer">${escHtml(p.name)}</button><button class="my-preset-del" data-id="${p.id}" title="Delete “${escHtml(p.name)}”" aria-label="Delete preset ${escHtml(p.name)}">×</button></span>`).join('');
+  box.querySelectorAll('.my-preset-apply').forEach(btn => btn.onclick = () => {
+    const l = activeLayer(); if (!l) return;
+    const p = P.findPreset(myPresets, btn.dataset.id); if (!p) return;
+    l.adj = { ...C.DEFAULT_ADJ, ...p.adj };
+    syncAdjUI(); commitHistory(); render();
+    $('#stHint').textContent = 'Preset “' + p.name + '” applied to “' + l.name + '”.';
+  });
+  box.querySelectorAll('.my-preset-del').forEach(btn => btn.onclick = () => {
+    const p = P.findPreset(myPresets, btn.dataset.id);
+    myPresets = P.removePreset(myPresets, btn.dataset.id);
+    P.savePresets(window.localStorage, myPresets);
+    buildMyPresets();
+    if (p) $('#stHint').textContent = 'Preset “' + p.name + '” deleted from this device.';
+  });
+}
+$('#btnSavePreset').onclick = () => {
+  const l = activeLayer();
+  if (!l) { $('#stHint').textContent = 'Open a photo first, then save its look as a preset.'; return; }
+  const name = P.sanitizeName($('#presetName').value) || ('My look ' + (myPresets.length + 1));
+  const preset = P.createPreset('p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), name, l.adj);
+  const next = P.addPreset(myPresets, preset);
+  if (!next) { $('#stHint').textContent = 'You already have ' + P.MAX_PRESETS + ' saved presets — delete one before saving another.'; return; }
+  myPresets = next;
+  if (!P.savePresets(window.localStorage, myPresets)) { $('#stHint').textContent = 'This browser would not save the preset (storage may be blocked).'; return; }
+  $('#presetName').value = '';
+  buildMyPresets();
+  $('#stHint').textContent = 'Preset “' + preset.name + '” saved on this device — apply it to any photo from “My presets”.';
+};
+$('#presetName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#btnSavePreset').click(); } });
 function syncAdjUI() {
   const l = activeLayer();
   for (const [k] of ADJ_DEFS) {
