@@ -3,6 +3,18 @@
    device and never leave it. Pure pixel maths lives in color.mjs. */
 import * as C from './color.mjs';
 import * as P from './presets.mjs';
+import * as B from './batch.mjs';
+
+/* Built-in adjustment recipes — shared by the Adjust panel and by
+   batch mode, so both apply exactly the same looks. */
+const BUILT_IN_PRESETS = {
+  'Vivid Pop': { saturation: 135, contrast: 112 },
+  'Warm Sun': { temperature: 45, saturation: 112, brightness: 104 },
+  'Cool Shade': { temperature: -45, saturation: 105 },
+  'Mono': { saturation: 0, contrast: 110 },
+  'Vintage Fade': { saturation: 68, contrast: 88, brightness: 110, temperature: 25 },
+  'Drama': { contrast: 138, saturation: 115, exposure: -8 }
+};
 
 const $ = s => document.querySelector(s);
 const main = $('#mainCanvas'), mctx = main.getContext('2d');
@@ -78,7 +90,7 @@ function adjustedCanvas(l) {
   return c;
 }
 
-function drawLayers(ctx) {
+function drawLayers(ctx, useAdj = true) {
   for (const l of state.layers) {
     if (!l.visible) continue;
     const c = layerCentre(l);
@@ -88,7 +100,7 @@ function drawLayers(ctx) {
     ctx.translate(c.x, c.y);
     ctx.rotate(l.rotation * Math.PI / 180);
     ctx.scale(l.scale, l.scale);
-    ctx.drawImage(adjustedCanvas(l), -l.canvas.width / 2, -l.canvas.height / 2);
+    ctx.drawImage(useAdj ? adjustedCanvas(l) : l.canvas, -l.canvas.width / 2, -l.canvas.height / 2);
     ctx.restore();
   }
 }
@@ -113,10 +125,10 @@ function render() {
   drawOverlay();
 }
 
-function flattenCanvas() {
+function flattenCanvas(useAdj = true) {
   const c = document.createElement('canvas');
   c.width = state.docW; c.height = state.docH;
-  drawLayers(c.getContext('2d'));
+  drawLayers(c.getContext('2d'), useAdj);
   return c;
 }
 
@@ -935,14 +947,7 @@ function buildAdjUI() {
     });
     el.addEventListener('change', () => commitHistory());
   }
-  const presets = {
-    'Vivid Pop': { saturation: 135, contrast: 112 },
-    'Warm Sun': { temperature: 45, saturation: 112, brightness: 104 },
-    'Cool Shade': { temperature: -45, saturation: 105 },
-    'Mono': { saturation: 0, contrast: 110 },
-    'Vintage Fade': { saturation: 68, contrast: 88, brightness: 110, temperature: 25 },
-    'Drama': { contrast: 138, saturation: 115, exposure: -8 }
-  };
+  const presets = BUILT_IN_PRESETS;
   $('#adjPresets').innerHTML = Object.keys(presets).map(n => `<button class="preset">${n}</button>`).join('');
   [...$('#adjPresets').children].forEach(btn => btn.onclick = () => {
     const l = activeLayer(); if (!l) return;
@@ -961,6 +966,7 @@ function escHtml(s) {
 }
 function buildMyPresets() {
   const box = $('#myPresets');
+  refreshBatchPresets();
   if (!myPresets.length) {
     box.innerHTML = '<span class="hint">No saved presets yet.</span>';
     return;
@@ -1169,6 +1175,169 @@ $('#btnExport').onclick = () => {
   }, 'image/' + fmt, q);
 };
 
+/* ---------------- before / after comparison export ----------------
+   One downloadable image: the document WITHOUT its adjustments on
+   the left ("Original") and WITH them on the right ("Edited"),
+   side by side under a label band. Geometry lives in batch.mjs. */
+$('#btnCompare').onclick = () => {
+  const layout = B.comparisonLayout(state.docW, state.docH);
+  const out = blankCanvas(layout.width, layout.height);
+  const x = out.getContext('2d');
+  x.fillStyle = '#17200a';
+  x.fillRect(0, 0, layout.width, layout.height);
+  x.drawImage(flattenCanvas(false), layout.left.x, layout.left.y);
+  x.drawImage(flattenCanvas(true), layout.right.x, layout.right.y);
+  x.fillStyle = '#AEEA00';
+  x.font = `bold ${Math.max(13, Math.round(layout.labelH * 0.44))}px Arial`;
+  x.textBaseline = 'middle';
+  x.fillText('ORIGINAL', layout.left.x + 10, layout.labelH / 2);
+  x.fillText('EDITED', layout.right.x + 10, layout.labelH / 2);
+  const fmt = $('#fmtSel').value;
+  const q = +$('#fmtQ').value / 100;
+  out.toBlob(blob => {
+    if (!blob) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'photomint-' + state.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '-before-after.' + (fmt === 'jpeg' ? 'jpg' : fmt);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    $('#stHint').textContent = `Before/after comparison exported — ${layout.width} × ${layout.height}px, ${C.formatBytes(blob.size)}.`;
+  }, 'image/' + fmt, q);
+};
+
+/* ---------------- batch mode ----------------
+   Drop up to 20 images, apply ONE recipe (a built-in preset or one
+   of your own saved presets) to all of them through the same
+   pipeline "Bake" uses, and download the results as one ZIP.
+   Nothing is uploaded — decoding, editing and zipping all happen
+   on this device. Each exported file is recorded in today's
+   batch recents (this device only). */
+let batchFiles = [];   // [{ file, status }]
+function refreshBatchPresets() {
+  const sel = $('#batchPreset');
+  if (!sel) return;
+  const prev = sel.value;
+  const builtins = Object.keys(BUILT_IN_PRESETS).map(n =>
+    `<option value="builtin:${escHtml(n)}">${escHtml(n)} (built-in)</option>`).join('');
+  const mine = myPresets.map(p =>
+    `<option value="custom:${escHtml(p.id)}">★ ${escHtml(p.name)} (my preset)</option>`).join('');
+  sel.innerHTML = builtins + mine;
+  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+}
+function batchRecipe() {
+  const v = $('#batchPreset').value || '';
+  if (v.startsWith('custom:')) {
+    const p = P.findPreset(myPresets, v.slice(7));
+    if (p) return { name: p.name, adj: { ...C.DEFAULT_ADJ, ...p.adj } };
+  }
+  const name = v.startsWith('builtin:') ? v.slice(8) : 'Vivid Pop';
+  return { name, adj: { ...C.DEFAULT_ADJ, ...(BUILT_IN_PRESETS[name] || {}) } };
+}
+function renderBatchList() {
+  const list = $('#batchList');
+  list.innerHTML = batchFiles.map((it, i) =>
+    `<li><span class="batch-name">${escHtml(it.file.name)}</span><span class="batch-status">${escHtml(it.status)}</span><button class="batch-del" data-i="${i}" title="Remove from batch" aria-label="Remove ${escHtml(it.file.name)} from batch">×</button></li>`).join('');
+  list.querySelectorAll('.batch-del').forEach(btn => btn.onclick = () => {
+    batchFiles.splice(+btn.dataset.i, 1);
+    renderBatchList();
+  });
+  $('#btnBatchRun').disabled = !batchFiles.length;
+  $('#batchCount').textContent = batchFiles.length
+    ? `${batchFiles.length} of ${B.MAX_BATCH} images queued`
+    : `No images queued yet — add up to ${B.MAX_BATCH}.`;
+}
+function renderBatchRecents() {
+  const box = $('#batchRecents');
+  const todays = B.recentsForDate(B.loadRecents(window.localStorage));
+  box.innerHTML = todays.length
+    ? '<b>Batch recents — today:</b> ' + todays.map(r => escHtml(r.name)).join(', ')
+    : 'No batch exports yet today.';
+}
+$('#btnBatchPick').onclick = () => $('#batchInput').click();
+$('#batchInput').onchange = e => {
+  const imgs = [...e.target.files].filter(f => f.type.startsWith('image/'));
+  e.target.value = '';
+  const { accepted, skipped } = B.limitBatch(imgs, batchFiles.length);
+  for (const f of accepted) batchFiles.push({ file: f, status: 'queued' });
+  renderBatchList();
+  if (skipped.length) $('#stHint').textContent = `Batch is capped at ${B.MAX_BATCH} images — ${skipped.length} file(s) were not added.`;
+  else if (accepted.length) $('#stHint').textContent = `${accepted.length} image(s) added to the batch. Pick a recipe and process them.`;
+};
+function canvasToBlobAsync(canvas, type, q) {
+  return new Promise(res => canvas.toBlob(res, type, q));
+}
+async function decodeToCanvas(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+    if (!img.naturalWidth) throw new Error('unreadable');
+    const c = blankCanvas(img.naturalWidth, img.naturalHeight);
+    c.getContext('2d').drawImage(img, 0, 0);
+    return c;
+  } finally { URL.revokeObjectURL(url); }
+}
+$('#btnBatchRun').onclick = async () => {
+  if (!batchFiles.length) return;
+  /* Genuine download: Smartlink opens once per session in a new tab
+     (ads.js); the ZIP download below proceeds normally, never
+     blocked or delayed — same pattern as #btnExport. */
+  if (typeof window.openSmartlinkOnce === 'function') window.openSmartlinkOnce();
+  const { name: recipeName, adj } = batchRecipe();
+  const fmt = $('#batchFmt').value;
+  const ext = fmt === 'jpeg' ? 'jpg' : fmt;
+  const btn = $('#btnBatchRun');
+  btn.disabled = true;
+  const done = [];
+  try {
+    for (const item of batchFiles) {
+      item.status = 'processing…';
+      renderBatchList();
+      try {
+        const c = await decodeToCanvas(item.file);
+        const x = c.getContext('2d');
+        const id = x.getImageData(0, 0, c.width, c.height);
+        B.applyRecipeToData(id.data, c.width, c.height, adj);
+        x.putImageData(id, 0, 0);
+        let outCanvas = c;
+        if (adj.blur > 0) { // canvas-only step, same as "Bake"
+          const c2 = blankCanvas(c.width, c.height);
+          const x2 = c2.getContext('2d');
+          x2.filter = `blur(${adj.blur}px)`;
+          x2.drawImage(c, 0, 0);
+          outCanvas = c2;
+        }
+        if (fmt === 'jpeg') {
+          const cj = blankCanvas(outCanvas.width, outCanvas.height, '#ffffff');
+          cj.getContext('2d').drawImage(outCanvas, 0, 0);
+          outCanvas = cj;
+        }
+        const blob = await canvasToBlobAsync(outCanvas, 'image/' + fmt, 0.92);
+        if (!blob) throw new Error('encode failed');
+        done.push({ name: B.processedName(item.file.name, ext), data: new Uint8Array(await blob.arrayBuffer()) });
+        item.status = 'done ✓';
+      } catch {
+        item.status = 'could not process ✗';
+      }
+      renderBatchList();
+    }
+    if (!done.length) { $('#stHint').textContent = 'None of the batch images could be processed.'; return; }
+    const zipBytes = B.zipBatch(done);
+    const zipBlob = new Blob([zipBytes], { type: 'application/zip' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(zipBlob);
+    a.download = 'photomint-batch.zip';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    const recents = B.recordRecents(B.loadRecents(window.localStorage), B.uniqueNames(done.map(d => d.name)));
+    B.saveRecents(window.localStorage, recents);
+    renderBatchRecents();
+    $('#stHint').textContent = `Batch done — “${recipeName}” applied to ${done.length} image(s), downloaded as photomint-batch.zip (${C.formatBytes(zipBlob.size)}).`;
+  } finally {
+    btn.disabled = !batchFiles.length;
+  }
+};
+
 /* ---------------- doc bar wiring ---------------- */
 $('#zoomSel').onchange = e => {
   if (e.target.value === 'fit') state.zoomMode = 'fit';
@@ -1213,6 +1382,9 @@ window.addEventListener('resize', () => { applyView(); drawOverlay(); });
 (async function init() {
   buildAdjUI();
   buildSizePresets();
+  refreshBatchPresets();
+  renderBatchList();
+  renderBatchRecents();
   renderToolOptions();
   syncDocUI();
   await idbOpen();

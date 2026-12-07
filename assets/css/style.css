@@ -207,3 +207,11 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .ad-label{display:none;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#666;text-align:center;margin-bottom:6px}
 .ad-slot.filled .ad-label{display:block}
 @media (max-width:760px){.ad-slot.leader-slot{display:none}}
+
+/* batch mode */
+.batch-list{list-style:none;margin:8px 0;padding:0;max-height:180px;overflow:auto}
+.batch-list li{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.batch-list .batch-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.batch-list .batch-status{color:var(--muted);white-space:nowrap}
+.batch-list .batch-del{border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;line-height:1;padding:2px 7px}
+.batch-list .batch-del:hover{color:var(--danger);border-color:#f0caca}

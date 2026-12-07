@@ -33,11 +33,11 @@ gtag('config', 'G-1N53ZD97NW');
   "browserRequirements": "Requires a modern web browser with JavaScript",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "description": "Free layer-based photo editor that runs entirely in the browser. Layers, blend modes, adjustments, chroma-key background remover, resize and export. Images are processed locally and never uploaded.",
-  "featureList": "Layers and blend modes, crop and transform, brush/eraser/clone stamp, text and shapes, brightness/contrast/saturation/hue/exposure/temperature adjustments, filter presets, save your own adjustment presets on this device, chroma-key background remover, auto-enhance, red-eye brush, resize, export PNG/JPEG/WebP"
+  "featureList": "Layers and blend modes, crop and transform, brush/eraser/clone stamp, text and shapes, brightness/contrast/saturation/hue/exposure/temperature adjustments, filter presets, save your own adjustment presets on this device, batch mode applying a preset to up to 20 images with ZIP export, before/after comparison export, chroma-key background remover, auto-enhance, red-eye brush, resize, export PNG/JPEG/WebP"
 }
 </script>
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "PhotoMint Studio", "url": "https://photomint.pages.dev/"}, {"@type": "SoftwareApplication", "name": "PhotoMint Studio", "url": "https://photomint.pages.dev/", "applicationCategory": "DesignApplication", "operatingSystem": "Any (browser)", "browserRequirements": "Requires a modern web browser with JavaScript", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Free layer-based photo editor that runs entirely in the browser. Layers, blend modes, adjustments, chroma-key background remover, resize and export. Images are processed locally and never uploaded.", "featureList": "Layers and blend modes, crop and transform, brush/eraser/clone stamp, text and shapes, brightness/contrast/saturation/hue/exposure/temperature adjustments, filter presets, save your own adjustment presets on this device, chroma-key background remover, auto-enhance, red-eye brush, resize, export PNG/JPEG/WebP"}]}
+{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "PhotoMint Studio", "url": "https://photomint.pages.dev/"}, {"@type": "SoftwareApplication", "name": "PhotoMint Studio", "url": "https://photomint.pages.dev/", "applicationCategory": "DesignApplication", "operatingSystem": "Any (browser)", "browserRequirements": "Requires a modern web browser with JavaScript", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": "Free layer-based photo editor that runs entirely in the browser. Layers, blend modes, adjustments, chroma-key background remover, resize and export. Images are processed locally and never uploaded.", "featureList": "Layers and blend modes, crop and transform, brush/eraser/clone stamp, text and shapes, brightness/contrast/saturation/hue/exposure/temperature adjustments, filter presets, save your own adjustment presets on this device, batch mode applying a preset to up to 20 images with ZIP export, before/after comparison export, chroma-key background remover, auto-enhance, red-eye brush, resize, export PNG/JPEG/WebP"}]}
 </script>
 </head>
 <body>
@@ -54,7 +54,7 @@ gtag('config', 'G-1N53ZD97NW');
 
 <section class="intro-strip">
   <h1>Edit your photos until they look right — <span class="hl">free, and nothing is uploaded</span></h1>
-  <p>Open a photo and fix it here: layers, brightness, colour and sharpness, a background remover, ID-photo sizes and export to PNG, JPEG or WebP. Found a look you love? Save it as your own preset and re-apply it to the next photo in one click. PhotoMint is completely free — no sign-up, no watermark — and every edit happens in your browser, so your photos never leave your device.</p>
+  <p>Open a photo and fix it here: layers, brightness, colour and sharpness, a background remover, ID-photo sizes and export to PNG, JPEG or WebP. Found a look you love? Save it as your own preset and re-apply it to the next photo in one click — or to up to 20 photos at once in batch mode, downloaded as one ZIP. You can also export a labelled before/after comparison image. PhotoMint is completely free — no sign-up, no watermark — and every edit happens in your browser, so your photos never leave your device.</p>
 </section>
 
 <div class="ad-slot leader-slot" data-slot="page-top"></div>
@@ -222,7 +222,31 @@ gtag('config', 'G-1N53ZD97NW');
         </div>
         <div class="slider-row"><label for="fmtQ">Quality</label><input type="range" id="fmtQ" min="10" max="100" value="90"><span class="val" id="fmtQVal">90%</span></div>
         <button class="tbtn primary" id="btnExport" style="width:100%;margin-top:8px">⬇ Export image</button>
+        <button class="tbtn" id="btnCompare" style="width:100%;margin-top:6px">⬇ Export before / after comparison</button>
+        <p class="hint">The comparison is one image: your photo without its adjustments on the left, with them on the right, labelled.</p>
         <p class="hint" id="sizeReadout">Open an image to compare sizes.</p>
+      </section>
+
+      <section>
+        <h3>Batch mode <span class="tag">up to 20</span></h3>
+        <p class="hint" style="margin-top:0">Apply one recipe to many photos at once — the same adjustment pipeline as “Bake”, run on every image, downloaded as a single ZIP. Nothing is uploaded.</p>
+        <div class="row">
+          <button class="tbtn" id="btnBatchPick">＋ Add images</button>
+          <span class="hint" id="batchCount" style="margin:0"></span>
+        </div>
+        <ul class="batch-list" id="batchList"></ul>
+        <label for="batchPreset">Recipe for the whole batch</label>
+        <select id="batchPreset" class="tbtn" style="width:100%"></select>
+        <label>Export format</label>
+        <div class="row">
+          <select id="batchFmt" class="tbtn">
+            <option value="png">PNG (keeps transparency)</option>
+            <option value="jpeg">JPEG</option>
+            <option value="webp">WebP</option>
+          </select>
+        </div>
+        <button class="tbtn primary" id="btnBatchRun" style="width:100%;margin-top:8px" disabled>⬇ Process all &amp; download ZIP</button>
+        <p class="hint" id="batchRecents">No batch exports yet today.</p>
       </section>
     </aside>
   </div>
@@ -266,6 +290,7 @@ gtag('config', 'G-1N53ZD97NW');
 </dialog>
 
 <input type="file" id="fileInput" accept="image/*" multiple hidden>
+<input type="file" id="batchInput" accept="image/*" multiple hidden>
 <section class="fleet-dir" id="all-our-websites">
   <h2>All our websites</h2>
   <p class="fleet-note">Every free tool and guide in the WebMint fleet — one family, no sign-ups.</p>
