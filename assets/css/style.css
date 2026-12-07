@@ -267,3 +267,22 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .batch-list .batch-status{color:var(--muted);white-space:nowrap}
 .batch-list .batch-del{border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;line-height:1;padding:2px 7px}
 .batch-list .batch-del:hover{color:var(--danger);border-color:#f0caca}
+
+/* Pass 2 refinement: focus/selection states, anchor offset, reduced motion, 360px header */
+::selection{background:var(--tint-2);color:var(--ink)}
+:focus-visible{outline:3px solid var(--brand-ink);outline-offset:2px;border-radius:4px}
+.home-hero :focus-visible,.closing-band :focus-visible,footer.site-foot :focus-visible{outline-color:#fff}
+html{scroll-padding-top:84px}
+@media (max-width:640px){
+  .site-head{flex-wrap:nowrap;padding:8px 12px;gap:10px}
+  .logo{font-size:18px;flex:none}
+  .logo .logo-mark{width:30px;height:30px}
+  .badge-free{display:none}
+  .site-head nav{flex-wrap:nowrap;gap:12px;margin-left:0;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+  .site-head nav::-webkit-scrollbar{display:none}
+  .site-head nav a{font-size:14px}
+  .wrap{padding:20px 14px 44px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
