@@ -1145,6 +1145,9 @@ function buildSizePresets() {
 }
 $('#fmtQ').addEventListener('input', e => $('#fmtQVal').textContent = e.target.value + '%');
 $('#btnExport').onclick = () => {
+  /* Genuine download: Smartlink opens once per session in a new tab
+     (ads.js); the export below proceeds normally, never blocked/delayed. */
+  if (typeof window.openSmartlinkOnce === 'function') window.openSmartlinkOnce();
   const fmt = $('#fmtSel').value;
   const q = +$('#fmtQ').value / 100;
   let out = flattenCanvas();
