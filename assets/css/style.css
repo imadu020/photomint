@@ -38,12 +38,7 @@ img{max-width:100%}
   position:sticky;top:0;z-index:50;
 }
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:800;font-size:22px;letter-spacing:-.02em}
-.logo .mark{
-  width:36px;height:36px;border-radius:var(--r-s);background:var(--brand);
-  display:grid;place-items:center;font-size:20px;color:var(--ink);
-  box-shadow:inset 0 0 0 2px rgba(0,0,0,.12);
-}
-.logo .mark svg{display:block}
+.logo .logo-mark{display:block;width:38px;height:38px;border-radius:10px;box-shadow:var(--sh-1)}
 .logo em{font-style:normal;color:var(--brand-dark)}
 .site-head nav{display:flex;gap:16px;margin-left:auto;flex-wrap:wrap}
 .site-head nav a{text-decoration:none;color:var(--ink);font-weight:600;font-size:15px}
