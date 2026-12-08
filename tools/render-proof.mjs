@@ -1,5 +1,6 @@
 /* PhotoMint headless proof — serves the repo, boots the real editor in
-   Chromium, checks the sample project, applies an adjustment + bake,
+   Chromium, checks the empty first-run document, loads the sample
+   project via "Try the sample", applies an adjustment + bake,
    runs the chroma-key background remover through the real UI, hides the
    scene layer, exports a PNG through the app's own flatten path and
    verifies the file with ffprobe + ffmpeg pixel reads (alpha must be 0
@@ -52,14 +53,24 @@ function check(name, cond, extra = '') {
 }
 
 await page.goto('http://127.0.0.1:8981/', { waitUntil: 'networkidle' });
-await page.waitForFunction(() => window.__photomint && document.querySelectorAll('.layer-item').length >= 2, null, { timeout: 15000 });
+await page.waitForFunction(() => window.__photomint, null, { timeout: 15000 });
 
 const boot = await page.evaluate(() => {
   const s = window.__photomint.getState();
   return { layers: s.layers.length, docW: s.docW, docH: s.docH, names: s.layers.map(l => l.name) };
 });
-check('boots with the sample project (2 layers)', boot.layers === 2, JSON.stringify(boot));
-check('sample doc is 900x620', boot.docW === 900 && boot.docH === 620, JSON.stringify(boot));
+check('boots to an empty document on first run (0 layers)', boot.layers === 0, JSON.stringify(boot));
+check('empty doc is 1080x1080', boot.docW === 1080 && boot.docH === 1080, JSON.stringify(boot));
+
+// --- load the sample through the real "Try the sample" button ---
+await page.click('#btnSample');
+await page.waitForFunction(() => window.__photomint.getState().layers.length >= 2, null, { timeout: 15000 });
+const sample = await page.evaluate(() => {
+  const s = window.__photomint.getState();
+  return { layers: s.layers.length, docW: s.docW, docH: s.docH };
+});
+check('sample loads on demand (2 layers)', sample.layers === 2, JSON.stringify(sample));
+check('sample doc is 900x620', sample.docW === 900 && sample.docH === 620, JSON.stringify(sample));
 
 // --- adjustment + bake through the real sliders ---
 await page.evaluate(() => {

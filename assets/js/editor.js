@@ -43,7 +43,11 @@ const state = {
   shape: { kind: 'rect', fill: '#AEEA00', stroke: '#17200a', strokeW: 0 },
   cropRatio: 0, cropRect: null,
   keyPick: false,
-  fresh: true, originalBytes: 0, lastExport: null
+  fresh: true, originalBytes: 0, lastExport: null,
+  /* True only while the document is the sample scene exactly as
+     "Try the sample" loaded it — cleared by any edit or file open,
+     so an untouched sample is never passed off as the user's work. */
+  isPristineSample: false
 };
 
 const activeLayer = () => state.layers.find(l => l.id === state.activeId) || null;
@@ -194,6 +198,14 @@ function drawOverlay() {
     octx.fillRect(r.x + r.w, r.y, state.docW - r.x - r.w, r.h);
     octx.strokeStyle = '#AEEA00'; octx.lineWidth = lw;
     octx.strokeRect(r.x, r.y, r.w, r.h);
+    if (state.tool === 'crop') {
+      // 8 resize handles: corners + edge midpoints.
+      octx.fillStyle = '#AEEA00';
+      octx.strokeStyle = '#17200a';
+      for (const hp of cropHandlePoints(r)) {
+        octx.beginPath(); octx.arc(hp.x, hp.y, 6 / vs, 0, Math.PI * 2); octx.fill(); octx.stroke();
+      }
+    }
     octx.restore();
   }
   if (pointerDoc && ['brush', 'eraser', 'magic', 'clone', 'redeye'].includes(state.tool)) {
@@ -206,6 +218,69 @@ function drawOverlay() {
     octx.beginPath(); octx.arc(pointerDoc.x, pointerDoc.y, size / 2, 0, Math.PI * 2); octx.stroke();
     octx.restore();
   }
+}
+
+/* ---------------- crop rect handles ----------------
+   The crop rect is persistent: its 8 handles resize it, dragging
+   inside moves it, and only a drag that starts OUTSIDE it begins a
+   new rect — so a stray re-drag can no longer silently replace it. */
+function cropHandlePoints(r) {
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  return [
+    { key: 'nw', x: r.x, y: r.y }, { key: 'n', x: cx, y: r.y }, { key: 'ne', x: r.x + r.w, y: r.y },
+    { key: 'e', x: r.x + r.w, y: cy }, { key: 'se', x: r.x + r.w, y: r.y + r.h },
+    { key: 's', x: cx, y: r.y + r.h }, { key: 'sw', x: r.x, y: r.y + r.h }, { key: 'w', x: r.x, y: cy }
+  ];
+}
+function cropHitRadiusDoc() {
+  // Generous hit areas in SCREEN space: 24px, 34px on coarse pointers.
+  const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  return (coarse ? 34 : 24) / Math.max(state.viewScale, 0.01);
+}
+function cropHandleAt(p) {
+  if (!state.cropRect) return null;
+  const rad = cropHitRadiusDoc();
+  for (const hp of cropHandlePoints(state.cropRect))
+    if (Math.hypot(p.x - hp.x, p.y - hp.y) <= rad) return hp.key;
+  return null;
+}
+function pointInCropRect(p) {
+  const r = state.cropRect;
+  return !!r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+}
+function updateCropResize(d, p) {
+  const s = d.startRect, min = 8, ratio = state.cropRatio, hnd = d.handle;
+  let x1 = s.x, y1 = s.y, x2 = s.x + s.w, y2 = s.y + s.h;
+  if (hnd.includes('e')) x2 = C.clamp(p.x, x1 + min, state.docW);
+  if (hnd.includes('w')) x1 = C.clamp(p.x, 0, x2 - min);
+  if (hnd.includes('s')) y2 = C.clamp(p.y, y1 + min, state.docH);
+  if (hnd.includes('n')) y1 = C.clamp(p.y, 0, y2 - min);
+  if (ratio) {
+    if (hnd === 'n' || hnd === 's') {
+      // Height drives; width follows, centred on the rect's middle.
+      let w = (y2 - y1) * ratio;
+      if (w > state.docW) { w = state.docW; const h = w / ratio; if (hnd === 'n') y1 = y2 - h; else y2 = y1 + h; }
+      const cx = (x1 + x2) / 2;
+      x1 = cx - w / 2; x2 = cx + w / 2;
+      if (x1 < 0) { x2 -= x1; x1 = 0; }
+      if (x2 > state.docW) { x1 -= x2 - state.docW; x2 = state.docW; }
+    } else {
+      // Width drives; height follows, anchored on the opposite edge
+      // (or centred for pure edge drags).
+      let h = (x2 - x1) / ratio;
+      if (h > state.docH) {
+        h = state.docH; const w = h * ratio;
+        if (hnd.includes('e')) x2 = x1 + w; else if (hnd.includes('w')) x1 = x2 - w;
+        else { const cx = (x1 + x2) / 2; x1 = cx - w / 2; x2 = cx + w / 2; }
+      }
+      if (hnd.includes('n')) y1 = y2 - h;
+      else if (hnd.includes('s')) y2 = y1 + h;
+      else { const cy = (y1 + y2) / 2; y1 = cy - h / 2; y2 = cy + h / 2; }
+      if (y1 < 0) { y2 -= y1; y1 = 0; }
+      if (y2 > state.docH) { y1 -= y2 - state.docH; y2 = state.docH; }
+    }
+  }
+  state.cropRect = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
 }
 
 /* ---------------- history + autosave ---------------- */
@@ -239,15 +314,24 @@ async function restore(json) {
   }
   const ai = Math.min(Math.max(s.activeIdx, 0), state.layers.length - 1);
   state.activeId = state.layers[ai] ? state.layers[ai].id : null;
+  state.fresh = false;
+  state.isPristineSample = false;
   syncDocUI(); renderLayerList(); syncAdjUI(); render();
 }
-function commitHistory() {
+function commitHistory(opts = {}) {
+  // Any real edit ends the sample's pristine state, and — once
+  // something has been exported — replaces the stale "Exported…"
+  // status with an honest "edited since" note. This runs on applied
+  // changes / pointer-up only, never per slider tick. Loads that
+  // (re)create a document pass preservePristineSample / initialLoad.
+  if (!opts.preservePristineSample) state.isPristineSample = false;
   history.stack = history.stack.slice(0, history.idx + 1);
   history.stack.push(snapshot());
   if (history.stack.length > 30) history.stack.shift();
   history.idx = history.stack.length - 1;
   $('#btnUndo').disabled = history.idx <= 0;
   $('#btnRedo').disabled = true;
+  if (!opts.initialLoad && state.lastExport) $('#stHint').textContent = 'Edited since last export — export again to download the latest version.';
   scheduleSave();
 }
 $('#btnUndo').onclick = async () => {
@@ -295,6 +379,16 @@ function idbGet(key) {
       rq.onsuccess = () => res(rq.result || null);
       rq.onerror = () => res(null);
     } catch { res(null); }
+  });
+}
+function idbDelete(key) {
+  return new Promise(res => {
+    if (!idb) return res();
+    try {
+      const tx = idb.transaction('kv', 'readwrite');
+      tx.objectStore('kv').delete(key);
+      tx.oncomplete = res; tx.onerror = res;
+    } catch { res(); }
   });
 }
 let saveTimer = null;
@@ -372,7 +466,13 @@ function blankCanvas(w, h, fill) {
 /* ---------------- opening images & the sample ---------------- */
 async function openFiles(files) {
   const imgs = [...files].filter(f => f.type.startsWith('image/'));
-  if (!imgs.length) return;
+  if (!imgs.length) return 0;
+  // Replace mode: an empty document, or the pristine sample the user
+  // has not touched yet, must never swallow the user's own photo as
+  // a layer on top of it — their first image BECOMES the document.
+  // A real project in progress keeps add-as-layer behaviour.
+  const replacing = state.isPristineSample || state.layers.length === 0;
+  let opened = 0;
   for (const f of imgs) {
     const url = URL.createObjectURL(f);
     const img = new Image();
@@ -381,18 +481,31 @@ async function openFiles(files) {
     if (!img.naturalWidth) continue;
     const c = blankCanvas(img.naturalWidth, img.naturalHeight);
     c.getContext('2d').drawImage(img, 0, 0);
-    if (state.fresh) {
+    if (replacing && opened === 0) {
+      state.layers = [];
+      state.activeId = null;
+      state.originalBytes = 0;
+      state.lastExport = null;
+      state.cropRect = null;
+      state.isPristineSample = false;
       state.docW = img.naturalWidth; state.docH = img.naturalHeight;
       state.name = f.name.replace(/\.[^.]+$/, '');
       state.fresh = false;
     }
     state.originalBytes += f.size;
     const l = makeLayer(f.name, c);
-    l.x = Math.round((state.docW - c.width) / 2);
-    l.y = Math.round((state.docH - c.height) / 2);
+    if (replacing && opened === 0) { l.x = 0; l.y = 0; }
+    else {
+      l.x = Math.round((state.docW - c.width) / 2);
+      l.y = Math.round((state.docH - c.height) / 2);
+    }
     addLayer(l);
+    opened++;
   }
+  if (!opened) return 0;
+  state.isPristineSample = false;
   commitHistory(); syncDocUI(); render();
+  return opened;
 }
 $('#btnOpen').onclick = () => $('#fileInput').click();
 $('#btnAddImage').onclick = () => $('#fileInput').click();
@@ -401,9 +514,27 @@ window.addEventListener('dragover', e => { e.preventDefault(); $('#dropVeil').cl
 window.addEventListener('dragleave', e => { if (!e.relatedTarget) $('#dropVeil').classList.remove('on'); });
 window.addEventListener('drop', e => { e.preventDefault(); $('#dropVeil').classList.remove('on'); openFiles(e.dataTransfer.files); });
 
+function buildEmptyDocument() {
+  // First-run state: a genuinely empty document — no sample layers
+  // waiting to poison the user's first photo. The sample is one
+  // click away on "Try the sample".
+  state.layers = [];
+  state.activeId = null;
+  state.docW = 1080; state.docH = 1080; state.name = 'Untitled photo';
+  state.originalBytes = 0; state.lastExport = null;
+  state.cropRect = null;
+  state.isPristineSample = false;
+  state.fresh = true;
+  renderLayerList(); syncAdjUI(); syncLayerControls(); syncDocUI(); render();
+  $('#stSave').textContent = 'New project';
+  $('#stHint').textContent = 'Empty canvas — open your own images to start editing, or press “Try the sample” to explore.';
+}
+
 function buildSample() {
   state.layers = [];
   state.docW = 900; state.docH = 620; state.name = 'Sample scene';
+  state.originalBytes = 0; state.lastExport = null;
+  state.cropRect = null;
   // Layer 1 — a little landscape drawn in code
   const scene = blankCanvas(900, 620);
   const x = scene.getContext('2d');
@@ -451,9 +582,10 @@ function buildSample() {
   state.layers = [l1, l2];
   state.activeId = l2.id;
   state.fresh = false;
+  state.isPristineSample = true;
   renderLayerList(); syncAdjUI(); syncLayerControls(); syncDocUI(); render();
 }
-$('#btnSample').onclick = () => { buildSample(); commitHistory(); };
+$('#btnSample').onclick = () => { buildSample(); commitHistory({ preservePristineSample: true }); };
 
 /* ---------------- tools ---------------- */
 const TOOL_HINTS = {
@@ -598,7 +730,12 @@ function getDocPos(e) {
 }
 let drag = null;
 
+/* Tools whose canvas gestures must draw, not scroll the page, on
+   touch. (The CSS half — touch-action:none — lives in style.css.) */
+const CANVAS_GESTURE_TOOLS = ['move', 'crop', 'brush', 'eraser', 'magic', 'clone', 'shape'];
+
 stageBox.addEventListener('pointerdown', e => {
+  if (CANVAS_GESTURE_TOOLS.includes(state.tool)) e.preventDefault();
   const p = getDocPos(e);
   pointerDoc = p;
   const l = activeLayer();
@@ -645,7 +782,15 @@ stageBox.addEventListener('pointerdown', e => {
     return;
   }
   if (!l) { $('#stHint').textContent = 'Add or open a layer first.'; return; }
-  if (state.tool === 'crop') { drag = { mode: 'crop', sx: p.x, sy: p.y }; return; }
+  if (state.tool === 'crop') {
+    // Handles first, then move-by-inside-drag; only a drag starting
+    // OUTSIDE the existing rect begins a new one.
+    const handle = cropHandleAt(p);
+    if (handle) { drag = { mode: 'crop-resize', handle, startRect: { ...state.cropRect } }; return; }
+    if (pointInCropRect(p)) { drag = { mode: 'crop-move', startRect: { ...state.cropRect }, dx: p.x - state.cropRect.x, dy: p.y - state.cropRect.y }; return; }
+    drag = { mode: 'crop', sx: p.x, sy: p.y };
+    return;
+  }
   if (state.tool === 'shape') { drag = { mode: 'shape', sx: p.x, sy: p.y, cx: p.x, cy: p.y }; return; }
   if (state.tool === 'picker') {
     const px = mctx.getImageData(C.clamp(Math.floor(p.x), 0, state.docW - 1), C.clamp(Math.floor(p.y), 0, state.docH - 1), 1, 1).data;
@@ -674,6 +819,7 @@ stageBox.addEventListener('pointerdown', e => {
 });
 
 stageBox.addEventListener('pointermove', e => {
+  if (CANVAS_GESTURE_TOOLS.includes(state.tool)) e.preventDefault();
   const p = getDocPos(e);
   pointerDoc = p;
   if (!drag) { drawOverlay(); return; }
@@ -696,6 +842,19 @@ stageBox.addEventListener('pointermove', e => {
     let w = Math.abs(p.x - drag.sx), h = Math.abs(p.y - drag.sy);
     if (state.cropRatio) { h = w / state.cropRatio; if (p.y < drag.sy) y = drag.sy - h; }
     state.cropRect = { x, y, w, h };
+    drawOverlay(); return;
+  }
+  if (drag.mode === 'crop-move') {
+    const r = drag.startRect;
+    state.cropRect = {
+      ...r,
+      x: C.clamp(p.x - drag.dx, 0, Math.max(0, state.docW - r.w)),
+      y: C.clamp(p.y - drag.dy, 0, Math.max(0, state.docH - r.h))
+    };
+    drawOverlay(); return;
+  }
+  if (drag.mode === 'crop-resize') {
+    updateCropResize(drag, p);
     drawOverlay(); return;
   }
   if (drag.mode === 'shape') {
@@ -877,6 +1036,7 @@ function applyCrop() {
   state.docW = nw; state.docH = nh;
   state.cropRect = null;
   commitHistory(); syncDocUI(); render();
+  $('#stHint').textContent = `Cropped to ${nw} × ${nh}`;
 }
 
 /* ---------------- layer panel wiring ---------------- */
@@ -1154,6 +1314,7 @@ $('#btnExport').onclick = () => {
   /* Genuine download: Smartlink opens once per session in a new tab
      (ads.js); the export below proceeds normally, never blocked/delayed. */
   if (typeof window.openSmartlinkOnce === 'function') window.openSmartlinkOnce();
+  const exportingPristineSample = state.isPristineSample;
   const fmt = $('#fmtSel').value;
   const q = +$('#fmtQ').value / 100;
   let out = flattenCanvas();
@@ -1171,7 +1332,9 @@ $('#btnExport').onclick = () => {
     a.download = 'photomint-' + state.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.' + (fmt === 'jpeg' ? 'jpg' : fmt);
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    $('#stHint').textContent = `Exported ${fmt.toUpperCase()} — ${C.formatBytes(blob.size)}.`;
+    $('#stHint').textContent = exportingPristineSample
+      ? `Exported the sample scene (not your own photo) — ${fmt.toUpperCase()}, ${C.formatBytes(blob.size)}. Open your own image to export your work.`
+      : `Exported ${fmt.toUpperCase()} — ${C.formatBytes(blob.size)}.`;
   }, 'image/' + fmt, q);
 };
 
@@ -1180,6 +1343,11 @@ $('#btnExport').onclick = () => {
    the left ("Original") and WITH them on the right ("Edited"),
    side by side under a label band. Geometry lives in batch.mjs. */
 $('#btnCompare').onclick = () => {
+  /* Genuine download: Smartlink opens once per session in a new tab
+     (ads.js); the comparison export below proceeds normally, never
+     blocked/delayed — same pattern as #btnExport and #btnBatchRun. */
+  if (typeof window.openSmartlinkOnce === 'function') window.openSmartlinkOnce();
+  const exportingPristineSample = state.isPristineSample;
   const layout = B.comparisonLayout(state.docW, state.docH);
   const out = blankCanvas(layout.width, layout.height);
   const x = out.getContext('2d');
@@ -1201,7 +1369,9 @@ $('#btnCompare').onclick = () => {
     a.download = 'photomint-' + state.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '-before-after.' + (fmt === 'jpeg' ? 'jpg' : fmt);
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    $('#stHint').textContent = `Before/after comparison exported — ${layout.width} × ${layout.height}px, ${C.formatBytes(blob.size)}.`;
+    $('#stHint').textContent = exportingPristineSample
+      ? `Before/after comparison of the sample scene exported (not your own photo) — ${layout.width} × ${layout.height}px, ${C.formatBytes(blob.size)}.`
+      : `Before/after comparison exported — ${layout.width} × ${layout.height}px, ${C.formatBytes(blob.size)}.`;
   }, 'image/' + fmt, q);
 };
 
@@ -1378,6 +1548,45 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('resize', () => { applyView(); drawOverlay(); });
 
+/* ---------------- background-remover page handoff ----------------
+   The /background-remover/ page stores the visitor's chosen image
+   in the photomint IndexedDB `kv` store under `handoffImage`
+   ({name, type, data: ArrayBuffer}) and sets sessionStorage
+   `pm-bg-handoff` = "1" before navigating here. Open it as a NEW
+   document, land the visitor on the Background remover panel, then
+   clear both markers. Any problem → fail silently to normal load. */
+async function tryBackgroundHandoff() {
+  let flagged = false;
+  try { flagged = window.sessionStorage.getItem('pm-bg-handoff') === '1'; } catch { flagged = false; }
+  if (!flagged) return false;
+  let opened = 0;
+  try {
+    const h = await idbGet('handoffImage');
+    const dataOk = h && (h.data instanceof ArrayBuffer || ArrayBuffer.isView(h.data));
+    if (dataOk) {
+      const file = new File([h.data], typeof h.name === 'string' && h.name ? h.name : 'photo.png', { type: h.type || 'image/png' });
+      opened = await openFiles([file]);
+    }
+  } catch { opened = 0; }
+  // The one-shot flag is always consumed, so a bad handoff can
+  // never trap later visits in a retry loop.
+  try { window.sessionStorage.removeItem('pm-bg-handoff'); } catch { /* storage blocked */ }
+  if (!opened) return false;
+  await idbDelete('handoffImage');
+  const bgSection = $('#btnChroma') ? $('#btnChroma').closest('section') : null;
+  if (bgSection) {
+    bgSection.hidden = false;
+    bgSection.classList.add('open');
+    const details = bgSection.closest('details');
+    if (details) details.open = true;
+  }
+  const editorEl = document.querySelector('#editor');
+  if (editorEl) editorEl.scrollIntoView();
+  if (bgSection) bgSection.scrollIntoView({ block: 'center' });
+  $('#stHint').textContent = 'Your image is open — use the Background remover panel to remove its background.';
+  return true;
+}
+
 /* ---------------- init ---------------- */
 (async function init() {
   buildAdjUI();
@@ -1388,13 +1597,16 @@ window.addEventListener('resize', () => { applyView(); drawOverlay(); });
   renderToolOptions();
   syncDocUI();
   await idbOpen();
-  const saved = await idbGet('project');
+  const handedOff = await tryBackgroundHandoff();
   let restored = false;
-  if (saved) {
-    try { await restore(saved); history.stack = [saved]; history.idx = 0; restored = true; $('#stSave').textContent = 'Project restored from this device'; }
-    catch { restored = false; }
+  if (!handedOff) {
+    const saved = await idbGet('project');
+    if (saved) {
+      try { await restore(saved); history.stack = [saved]; history.idx = 0; restored = true; $('#stSave').textContent = 'Project restored from this device'; }
+      catch { restored = false; }
+    }
   }
-  if (!restored) { buildSample(); commitHistory(); }
+  if (!handedOff && !restored) { buildEmptyDocument(); commitHistory({ initialLoad: true, preservePristineSample: true }); }
   // Small introspection hook (used by the headless proof in tools/).
   window.__photomint = { getState: () => state, flattenCanvas, version: '1.0.0' };
 })();

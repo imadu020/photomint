@@ -4,13 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Free Background Remover (Colour Key) — PhotoMint Studio</title>
-<meta name="description" content="Remove a plain background from a photo free, in your browser, with nothing uploaded. PhotoMint's colour-key remover plus magic-erase brush — honest about what it can and can't do.">
+<meta name="description" content="Remove a plain background free in your browser, nothing uploaded. PhotoMint's colour-key remover plus magic-erase brush — honest about its limits.">
 <link rel="canonical" href="https://photomint.pages.dev/background-remover/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Free Background Remover (Colour Key) — PhotoMint Studio">
-<meta property="og:description" content="Remove a plain background from a photo free, in your browser, with nothing uploaded. PhotoMint's colour-key remover plus magic-erase brush — honest about what it can and can't do.">
+<meta property="og:description" content="Remove a plain background free in your browser, nothing uploaded. PhotoMint's colour-key remover plus magic-erase brush — honest about its limits.">
 <meta property="og:url" content="https://photomint.pages.dev/background-remover/">
 <meta property="og:image" content="https://photomint.pages.dev/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Free Background Remover (Colour Key) — PhotoMint Studio">
+<meta name="twitter:description" content="Remove a plain background free in your browser, nothing uploaded. PhotoMint's colour-key remover plus magic-erase brush — honest about its limits.">
+<meta name="twitter:image" content="https://photomint.pages.dev/assets/og.png">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-1N53ZD97NW"></script>
 <script>
 window.dataLayer = window.dataLayer || [];
@@ -51,6 +55,13 @@ gtag('config', 'G-1N53ZD97NW');
     <p class="lede">PhotoMint removes plain backgrounds with a colour key — the same technique as a green screen — plus a magic-erase brush for the edges. Free, in your browser, with nothing uploaded.</p>
   </div>
 
+  <p class="eyebrow">Start here</p>
+  <h2>Choose your photo</h2>
+  <p>Pick a photo and it opens straight in the editor with the Background remover panel ready. Your photo is handed over only inside this browser (stored briefly in this device's IndexedDB) — it is not uploaded anywhere.</p>
+  <p><button class="btn" id="bgChoose" type="button">Choose your photo</button> <input type="file" id="bgFile" accept="image/*" hidden></p>
+  <p class="hint" id="bgStatus" role="status"></p>
+  <p class="hint" id="bgFallback" hidden>Hand-off isn't available in this browser — <a href="/#editor">open the editor</a> and use “Open images” there instead.</p>
+
   <p class="eyebrow">Steps</p>
   <h2>How to use it</h2>
   <ol>
@@ -77,7 +88,7 @@ gtag('config', 'G-1N53ZD97NW');
     <li>A little feather (15–35) hides the “cut-out” look on most photos.</li>
     <li>If the subject contains the same colour as the background (a green shirt on a green screen), protect it by erasing on a duplicate layer and compositing — or re-shoot against a different colour.</li>
   </ul>
-  <p><a class="btn" href="/">Try it on the sample</a> — the built-in sample has a green-screen card made for exactly this.</p>
+  <p><a class="btn" href="/#editor">Open the editor</a> — or press “Try the sample” there: the built-in sample has a green-screen card made for exactly this.</p>
 </main>
 <section class="sisters">
   <p class="eyebrow">Sister studios</p>
@@ -87,5 +98,38 @@ gtag('config', 'G-1N53ZD97NW');
 <div class="ad-slot" data-slot="page-bottom"></div>
 <footer class="site-foot">PhotoMint Studio — a free browser photo editor. Your images never leave your device. · <a href="/privacy/">Privacy</a> · <a href="/#all-our-websites">All our websites</a> · <a href="https://araplhn.org/4/ee3c2dfdbf4d556e25b08401f6a20919" target="_blank" rel="sponsored noopener">Sponsored</a></footer>
 <script src="/assets/js/ads.js" defer></script>
+<script>
+(function(){
+  var btn=document.getElementById('bgChoose'), input=document.getElementById('bgFile'),
+      status=document.getElementById('bgStatus'), fallback=document.getElementById('bgFallback');
+  if(!btn||!input) return;
+  function fail(msg){ if(status) status.textContent=msg; if(fallback) fallback.hidden=false; }
+  btn.addEventListener('click',function(){ input.click(); });
+  input.addEventListener('change',async function(){
+    var file=input.files&&input.files[0]; if(!file) return;
+    try{
+      if(!window.indexedDB) throw new Error('no IndexedDB');
+      var data=await file.arrayBuffer();
+      await new Promise(function(resolve,reject){
+        var rq=indexedDB.open('photomint',1);
+        rq.onupgradeneeded=function(){ if(!rq.result.objectStoreNames.contains('kv')) rq.result.createObjectStore('kv'); };
+        rq.onerror=function(){ reject(rq.error); };
+        rq.onsuccess=function(){
+          try{
+            var tx=rq.result.transaction('kv','readwrite');
+            tx.objectStore('kv').put({name:file.name,type:file.type,data:data},'handoffImage');
+            tx.oncomplete=function(){ rq.result.close(); resolve(); };
+            tx.onerror=function(){ reject(tx.error); };
+          }catch(e){ reject(e); }
+        };
+      });
+      try{ sessionStorage.setItem('pm-bg-handoff','1'); }catch(e){ throw e; }
+      location.href='/#editor';
+    }catch(e){
+      fail('That photo could not be handed to the editor in this browser. Nothing was uploaded.');
+    }
+  });
+})();
+</script>
 </body>
 </html>

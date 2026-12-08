@@ -20,6 +20,7 @@
   --r-l:20px;
   --r-pill:999px;
   --radius:var(--r-m);
+  --ease:cubic-bezier(.2,.7,.2,1);
   --s1:8px; --s2:16px; --s3:24px; --s4:32px; --s5:48px; --s6:64px;
 }
 *{box-sizing:border-box}
@@ -37,7 +38,7 @@ img{max-width:100%}
   padding:12px 22px;border-bottom:3px solid var(--brand);background:#fff;box-shadow:var(--sh-1);
   position:sticky;top:0;z-index:50;
 }
-.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:800;font-size:22px;letter-spacing:-.02em}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:800;font-size:22px;letter-spacing:-.02em;min-height:44px}
 .logo .logo-mark{display:block;width:38px;height:38px;border-radius:10px;box-shadow:var(--sh-1)}
 .logo em{font-style:normal;color:var(--brand-dark)}
 .site-head nav{display:flex;gap:16px;margin-left:auto;flex-wrap:wrap}
@@ -67,7 +68,7 @@ img{max-width:100%}
 .btn{
   display:inline-block;background:var(--brand);color:var(--ink);font-weight:650;
   padding:13px 26px;border-radius:var(--r-m);text-decoration:none;border:0;cursor:pointer;font-size:16px;
-  box-shadow:var(--sh-1);transition:background .18s ease,transform .18s ease;
+  box-shadow:var(--sh-1);transition:background-color .18s var(--ease),transform .18s var(--ease);
 }
 .btn:hover{background:var(--brand-deep);color:#fff;transform:translateY(-1px)}
 .btn.ghost{background:transparent;border:1.5px solid var(--brand-ink);color:var(--brand-ink);box-shadow:none}
@@ -285,4 +286,104 @@ html{scroll-padding-top:84px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important}
+}
+
+/* ---------- Phase 2: mobile touch targets, sliders, motion, ad CLS reserves ----------
+   One motion system: every transition below uses var(--ease) and animates
+   transform/opacity (or paint-only colour) — never a layout property. */
+body{overflow-x:clip}
+
+/* 1 · touch targets ≥44px — editor buttons, doc-bar buttons, selects,
+   export/batch primaries (all .tbtn), dialog buttons */
+.tbtn{
+  min-height:44px;padding:10px 14px;
+  transition:border-color .18s var(--ease),background-color .18s var(--ease);
+}
+select.tbtn,input.tbtn{padding:10px}
+/* toolbar tools never shrink below 44px (desktop column + mobile row) */
+.toolbar .tool{
+  flex:0 0 auto;min-width:44px;min-height:44px;
+  transition:background-color .18s var(--ease),border-color .18s var(--ease);
+}
+/* chips: filter presets, size presets, crop ratios, saved-preset chips */
+.preset{
+  min-height:44px;display:inline-flex;align-items:center;padding:6px 14px;
+  transition:border-color .18s var(--ease),background-color .18s var(--ease);
+}
+.my-preset{min-height:44px;padding:0 2px}
+.my-preset .my-preset-apply{min-height:44px;display:inline-flex;align-items:center;padding:0 10px}
+.my-preset .my-preset-del{min-width:44px;min-height:44px;display:inline-grid;place-items:center;padding:0}
+/* layer visibility toggle: 44×44 hit area, glyph stays small */
+.layer-item button{
+  min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;flex:none;
+}
+/* batch-list remove + colour wells are editor controls too */
+.batch-list .batch-del{min-width:44px;min-height:44px}
+input[type="color"]{height:44px}
+/* checkboxes: ≥20px box, ≥44px label hit area (guides toggle + dialog) */
+input[type="checkbox"]{width:22px;height:22px;flex:none;accent-color:var(--brand-dark);cursor:pointer}
+label:has(>input[type="checkbox"]){
+  display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;
+}
+.doc-bar label{display:inline-flex;align-items:center;min-height:44px}
+/* footer + fleet text links: typography unchanged, hit area padded to ≥44px */
+footer.site-foot a{display:inline-block;padding:13px 6px;line-height:1.4}
+.fleet-group li{margin:0}
+.fleet-group a{display:block;padding:12px 0;line-height:1.5}
+@media (max-width:900px){
+  /* header nav links ≥44px tall on mobile (editor shell is height:auto here,
+     so the taller header cannot push the editor off-screen) */
+  .site-head nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 2px}
+  /* toolbar scrolls horizontally as one row; tools keep 44px, no page overflow */
+  .toolbar{scrollbar-width:none}
+  .toolbar::-webkit-scrollbar{display:none}
+}
+
+/* 2 · inputs ≥16px font — kills iOS focus auto-zoom */
+select.tbtn,input.tbtn,
+input[type="text"],input[type="number"],input[type="search"],input[type="email"],
+input[type="url"],input[type="tel"],input[type="password"],select,textarea{
+  font-size:16px;
+}
+
+/* 3 · range sliders: 44px grab band, ≥6px track, 28px brand-lime thumb */
+input[type="range"]{
+  -webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;
+  height:44px;min-height:44px;padding:0;margin:0;
+}
+input[type="range"]::-webkit-slider-runnable-track{
+  height:6px;border-radius:3px;background:color-mix(in srgb, var(--brand) 38%, #fff);
+}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:28px;height:28px;margin-top:-11px;
+  border-radius:50%;background:var(--brand);border:2px solid var(--brand-deep);
+  box-shadow:var(--sh-1);
+}
+input[type="range"]::-moz-range-track{
+  height:6px;border-radius:3px;background:color-mix(in srgb, var(--brand) 38%, #fff);
+}
+input[type="range"]::-moz-range-thumb{
+  width:28px;height:28px;border-radius:50%;background:var(--brand);
+  border:2px solid var(--brand-deep);box-shadow:var(--sh-1);
+}
+
+/* 4 · canvas: pointer gestures belong to the editor, not the scroller */
+#mainCanvas{touch-action:none}
+
+/* 5 · scroll-reveal utility (HTML worker adds .rv, JS adds .in) */
+.rv{opacity:0;transform:translateY(18px);transition:opacity .55s var(--ease),transform .55s var(--ease)}
+.rv.in{opacity:1;transform:translateY(0)}
+
+/* 6 · ad CLS reserves: space (incl. the "Advertisement" label) is held before
+   fill. box-sizing:content-box so min-height is the creative's own height and
+   the 24px padding-top reserves the label line on top of it. The existing
+   ≤760px rule above still hides the leader slot on small screens. */
+.ad-slot{box-sizing:content-box;padding-top:24px;min-height:250px}
+.ad-slot[data-slot="page-top"]{min-height:90px}
+.ad-slot[data-slot="editor-bottom"]{min-height:250px}
+.ad-slot[data-slot="page-bottom"]{min-height:250px}
+.ad-slot:not(.filled){background:var(--tint-1);border-radius:var(--r-m)}
+
+@media (prefers-reduced-motion:reduce){
+  .rv{opacity:1;transform:none}
 }
