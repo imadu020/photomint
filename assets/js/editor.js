@@ -689,7 +689,7 @@ function renderToolOptions() {
     box.innerHTML = `
       <label>Shape of the crop</label>
       <div class="presets">
-        ${[['Free', 0], ['1 : 1', 1], ['4 : 5', 0.8], ['16 : 9', 16 / 9], ['9 : 16', 9 / 16]].map(([n, r]) =>
+        ${[['Free', 0], ['1 : 1', 1], ['4 : 5', 0.8], ['16 : 9', 16 / 9], ['9 : 16', 9 / 16], ['Passport 35:45', 35 / 45]].map(([n, r]) =>
           `<button class="preset" data-ratio="${r}">${n}</button>`).join('')}
       </div>
       <div class="row" style="margin-top:10px">
@@ -1470,11 +1470,19 @@ $('#btnBatchRun').onclick = async () => {
         B.applyRecipeToData(id.data, c.width, c.height, adj);
         x.putImageData(id, 0, 0);
         let outCanvas = c;
+        const maxW = +($('#batchMaxW') ? $('#batchMaxW').value : 0) || 0;
+        if (maxW > 0 && outCanvas.width > maxW) {
+          const scaled = blankCanvas(maxW, Math.max(1, Math.round(outCanvas.height * maxW / outCanvas.width)));
+          const sx = scaled.getContext('2d');
+          sx.imageSmoothingEnabled = true; sx.imageSmoothingQuality = 'high';
+          sx.drawImage(outCanvas, 0, 0, scaled.width, scaled.height);
+          outCanvas = scaled;
+        }
         if (adj.blur > 0) { // canvas-only step, same as "Bake"
-          const c2 = blankCanvas(c.width, c.height);
+          const c2 = blankCanvas(outCanvas.width, outCanvas.height);
           const x2 = c2.getContext('2d');
           x2.filter = `blur(${adj.blur}px)`;
-          x2.drawImage(c, 0, 0);
+          x2.drawImage(outCanvas, 0, 0);
           outCanvas = c2;
         }
         if (fmt === 'jpeg') {
@@ -1587,6 +1595,42 @@ async function tryBackgroundHandoff() {
   return true;
 }
 
+
+/* ---------------- tool landing-page intent (?tool=) ----------------
+   /passport-photo/, /crop-and-resize/, /batch-photo-editor/,
+   /add-text-to-photo/ and /photo-filters/ link here with ?tool=… so
+   the editor opens set up for that job: tool selected, panel in
+   view, honest hint shown. Never alters an existing document. */
+function applyToolIntent() {
+  let tool = '';
+  try { tool = new URLSearchParams(window.location.search).get('tool') || ''; } catch { tool = ''; }
+  const panel = sel => { const el = $(sel); return el ? el.closest('section') : null; };
+  const show = (sec, hint) => {
+    const editorEl = document.querySelector('#editor');
+    if (editorEl) editorEl.scrollIntoView();
+    if (sec) sec.scrollIntoView({ block: 'center' });
+    if (hint) $('#stHint').textContent = hint;
+  };
+  if (tool === 'passport') {
+    const g = $('#chkGuides'); if (g) { g.checked = true; drawOverlay(); }
+    $('#docW').value = 413; $('#docH').value = 531;
+    setTool('crop'); state.cropRatio = 35 / 45;
+    show(null, 'Passport photo: open your photo, crop with the Passport 35:45 shape using the face guides, apply the crop, then press Passport 413×531 in Resize & export.');
+  } else if (tool === 'crop') {
+    setTool('crop');
+    show(null, 'Crop: open your photo, pick a shape, drag the box and its handles, then Apply crop.');
+  } else if (tool === 'resize') {
+    show(panel('#btnExport'), 'Resize: open your photo, set exact pixels or a size preset in Resize & export, then export.');
+  } else if (tool === 'batch') {
+    show(panel('#btnBatchRun'), 'Batch mode: add up to 20 images, pick one recipe and an optional maximum width, then download the ZIP.');
+  } else if (tool === 'text') {
+    setTool('text');
+    show(null, 'Text: open your photo, type your words in Tool options, then click the photo to place them.');
+  } else if (tool === 'filters') {
+    show(panel('#btnBake'), 'Filters: open your photo, try a preset or the adjustment sliders — preview is live, Bake writes it in.');
+  }
+}
+
 /* ---------------- init ---------------- */
 (async function init() {
   buildAdjUI();
@@ -1608,5 +1652,6 @@ async function tryBackgroundHandoff() {
   }
   if (!handedOff && !restored) { buildEmptyDocument(); commitHistory({ initialLoad: true, preservePristineSample: true }); }
   // Small introspection hook (used by the headless proof in tools/).
+  if (!handedOff) applyToolIntent();
   window.__photomint = { getState: () => state, flattenCanvas, version: '1.0.0' };
 })();

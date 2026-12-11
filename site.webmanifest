@@ -1,0 +1,14 @@
+{
+  "name": "PhotoMint Studio",
+  "short_name": "PhotoMint",
+  "description": "Free layer-based photo editor in your browser. Nothing uploaded, no sign-up, no watermark.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#17200a",
+  "theme_color": "#AEEA00",
+  "icons": [
+    { "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

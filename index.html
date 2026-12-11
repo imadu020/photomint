@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script>document.documentElement.classList.add('js');</script>
 <noscript><style>.rv{opacity:1!important;transform:none!important}</style></noscript>
-<title>PhotoMint Studio — Free Layer-Based Photo Editor (Nothing Uploaded)</title>
+<title>Free Photo Editor Online — Layers & Background Remover | PhotoMint</title>
 <meta name="description" content="Free layer-based photo editor in your browser: adjustments, background remover, batch mode and PNG/JPEG/WebP export. Nothing uploaded, no sign-up.">
 <link rel="canonical" href="https://photomint.pages.dev/">
 <meta name="google-site-verification" content="4cG-Xgdo_r61ClE7yeh8MrbAPYSqcxFUXi9z2Y-alfo">
@@ -22,6 +22,9 @@ gtag('config', 'G-1N53ZD97NW');
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://photomint.pages.dev/">
 <meta property="og:image" content="https://photomint.pages.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PhotoMint Studio — free photo editor, nothing uploaded">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="PhotoMint Studio — Free Photo Editor, Nothing Uploaded">
 <meta name="twitter:description" content="Free layer-based photo editor in your browser: adjustments, background remover, batch mode and PNG/JPEG/WebP export. Nothing uploaded, no sign-up.">
@@ -32,6 +35,8 @@ gtag('config', 'G-1N53ZD97NW');
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#AEEA00">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -75,8 +80,9 @@ gtag('config', 'G-1N53ZD97NW');
   <span class="badge-free">100% free · nothing uploaded</span>
   <nav>
     <a href="/">Editor</a>
-    <a href="/how-it-works/">How it works</a>
+    <a href="/tools/">Tools</a>
     <a href="/background-remover/">Background remover</a>
+    <a href="/how-it-works/">How it works</a>
     <a href="/privacy/">Privacy</a>
   </nav>
 </header>
@@ -274,6 +280,14 @@ gtag('config', 'G-1N53ZD97NW');
         <ul class="batch-list" id="batchList"></ul>
         <label for="batchPreset">Recipe for the whole batch</label>
         <select id="batchPreset" class="tbtn" style="width:100%"></select>
+        <label for="batchMaxW">Maximum width (never enlarges)</label>
+        <select id="batchMaxW" class="tbtn" style="width:100%">
+          <option value="0">Original size</option>
+          <option value="2048">Max 2048 px wide</option>
+          <option value="1920">Max 1920 px wide</option>
+          <option value="1280">Max 1280 px wide</option>
+          <option value="1080">Max 1080 px wide</option>
+        </select>
         <label>Export format</label>
         <div class="row">
           <select id="batchFmt" class="tbtn">
@@ -364,6 +378,21 @@ gtag('config', 'G-1N53ZD97NW');
       <div class="card"><span class="step-num">1</span><h3>Try the sample</h3><p>Press <strong>Try the sample</strong> in the editor — a small scene with a green-screen card appears, ready to edit.</p></div>
       <div class="card"><span class="step-num">2</span><h3>Remove the green</h3><p>Select the card layer, open <strong>Background remover</strong>, pick its green, and remove it — the star stays, the green goes.</p></div>
       <div class="card"><span class="step-num">3</span><h3>Export as PNG</h3><p>Drag the star anywhere with the <strong>Move</strong> tool, add a preset, then export as PNG to keep the transparency.</p></div>
+    </div>
+  </div>
+</section>
+<section class="home-band rv">
+  <div class="home-band-in">
+    <p class="eyebrow">Photo tools</p>
+    <h2>Start from the job you came for.</h2>
+    <p class="sec-lede">Each tool opens this same editor already set up for that job — right tool selected, right panel in view. <a href="/tools/">See all photo tools</a>.</p>
+    <div class="cards">
+      <div class="card"><h3><a href="/background-remover/">Background remover</a></h3><p>Colour-key removal for plain backgrounds, plus a magic-erase brush — honestly not AI, so nothing uploads.</p></div>
+      <div class="card"><h3><a href="/passport-photo/">Passport photo maker</a></h3><p>35×45 mm (413×531 px) or 2×2 inch (600×600 px) with face guides, exported at exact pixels.</p></div>
+      <div class="card"><h3><a href="/crop-and-resize/">Crop and resize</a></h3><p>Locked crop ratios, exact document pixels and one-click social sizes.</p></div>
+      <div class="card"><h3><a href="/batch-photo-editor/">Batch photo editor</a></h3><p>One recipe and an optional maximum width across up to 20 photos, downloaded as a ZIP.</p></div>
+      <div class="card"><h3><a href="/add-text-to-photo/">Add text to a photo</a></h3><p>Words in 7 fonts with outline, plus shapes — each on its own layer.</p></div>
+      <div class="card"><h3><a href="/photo-filters/">Photo filters</a></h3><p>Six presets, nine sliders, auto-enhance and your own saved looks.</p></div>
     </div>
   </div>
 </section>
